@@ -12,3 +12,59 @@ datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
 }
+
+model Task {
+  id    Int     @default(autoincrement()) @id
+  name  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  eventID Int
+  Event Event @relation(fields: [eventID], references: [id]) //establishes a relationship between the eventID field and another table called Event.
+  notificationID Int?
+  Notification Notification? @relation(fields: [notificationID], references: [id])
+  description String
+}
+
+model Event {
+  id    Int     @default(autoincrement()) @id
+  title  String
+  // current_state Enum("coming_soon", "in_progress", "finished") // ! A revoir
+  date_event_start DateTime
+  date_event_end DateTime
+  has_participated Boolean
+  number_of_participants Int
+  notificationID Int?
+  Notification Notification? @relation(fields: [notificationID], references: [id])
+  poster_image String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  // status_participation Enum("pending", "accepted", "rejected") // ! A revoir
+  associationID Int
+  Association Association @relation(fields: [associationID], references: [id])
+  description String?
+  num_address Int?
+  address String
+  zip Int
+  tasks Task[]
+}
+model Association {
+  id    Int     @default(autoincrement()) @id
+  name  String
+  siren Int
+  email String @unique
+  address_organisation String // ! A revoir
+  status_validation_email Boolean
+  logo_image String?
+  created_association_date DateTime 
+  updated_association_date DateTime @updatedAt
+  events Event[] // Add the opposite relation field
+}
+
+model Notification {
+  id    Int     @default(autoincrement()) @id
+  name  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tasks Task[]
+  events Event[]
+}
