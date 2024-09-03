@@ -28,7 +28,8 @@ model Task {
 model Event {
   id    Int     @default(autoincrement()) @id
   title  String
-  // current_state Enum("coming_soon", "in_progress", "finished") // ! A revoir
+  current_state current_state @default(coming_soon)
+
   date_event_start DateTime
   date_event_end DateTime
   has_participated Boolean
@@ -38,7 +39,7 @@ model Event {
   poster_image String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  // status_participation Enum("pending", "accepted", "rejected") // ! A revoir
+  status_participation status_participation @default(pending)
   associationID Int
   Association Association @relation(fields: [associationID], references: [id])
   description String?
@@ -47,6 +48,18 @@ model Event {
   zip Int
   tasks Task[]
 }
+enum current_state {
+  coming_soon 
+  in_progress
+  finished
+}
+
+enum status_participation {
+  pending
+  accepted
+  rejected
+}
+
 model Association {
   id    Int     @default(autoincrement()) @id
   name  String
@@ -57,7 +70,20 @@ model Association {
   logo_image String?
   created_association_date DateTime 
   updated_association_date DateTime @updatedAt
+  category_id Int
+  Category Categories @relation(fields: [category_id], references: [id])
   events Event[] // Add the opposite relation field
+}
+model Categories {
+  id    Int     @default(autoincrement()) @id
+  name  Tag @default(Culture)
+
+  Association Association[]
+}
+
+enum Tag {
+  Culture
+  Sport
 }
 
 model Notification {
