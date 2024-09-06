@@ -65,13 +65,13 @@ model Event {
 model Task {
   id           Int            @id @default(autoincrement())
   name         EnumTask
-  description  String
+  description  String        @default("")
   event_id      Int
   Event        Event          @relation(fields: [event_id], references: [id])
   created_at   DateTime       @default(now()) 
   updated_at   DateTime       @default(now()) @updatedAt
+  skills       EnumSkill      @default(NONE) // ENUM [CLEAN_SURFACES, SORT_WASTE, KNOW_HS_RULES, MON_PEOPLE_PLCS, CHECK_PEOPLE, INTERV_INC_ALERT_ES, WELCOME_PUBLIC, PROC_CTRL_PAY, LANG_SPEAKER, COLLECT_MONEY, PREP_SERV_BEV, EFFICIENCY, SERVE_TABLE, SERVE_COUNTER, PREP_DISHES, TAKE_ORDERS, KNOW_HGN_RULES, CARRY_LOADS, USE_TOOLS, KNOW_SAFETY_RULES, NONE]
   users        User[] // 1 tache à besoin [] de users
-  skills       EnumSkill
   userTask     UserHasTask[]
   // notifications Notification[] // relation between task and notification
 
