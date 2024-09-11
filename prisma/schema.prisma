@@ -15,19 +15,21 @@ datasource db {
 
 model User {
   id            Int                  @id @default(autoincrement())
-  email         String               @unique
-  password      String
-  firstname     String
-  lastname      String
+  email         String               @unique @db.VarChar(191)
+  password      String               @db.VarChar(50)
+  firstname     String               @db.VarChar(191)
+  lastname      String               @db.VarChar(191)
   status        EnumUserStatus //! Ne peut avoir qu'un seul status PENDING_EMAIL / VALIDATED_EMAIL / COMPLETED_PROFILE
   avatar        String?
-  address       String?
-  city          String?
-  zip           Int?
-  latitude      Float? // Latitude de l'utilisateur (optionnel)
-  longitude     Float? // Longitude de l'utilisateur (optionnel)
-  birthdate     DateTime             @db.Date()
+  address       String?               @db.VarChar(191)
+  city          String?               @db.VarChar(100)
+  zip           Int?                  @db.Int()
+  latitude      Float?                @db.Float() // Latitude de l'utilisateur (optionnel)
+  longitude     Float?                @db.Float() // Longitude de l'utilisateur (optionnel)
+  birthdate     DateTime              @db.Date()
+  phone         String                @db.VarChar(50)  //? Est ce un format spécial
   role          EnumRole             @default(VOLUNTEER) //! Ne peut avoir qu'un seul rôle ORGANIZER / MEMBER / ADMIN / VOLUNTEER
+  refreshToken  String?
   created_at    DateTime             @default(now())
   updated_at    DateTime             @default(now()) @updatedAt
   skill         EnumSkill            @default(NONE) //! Ne peut avoir qu'une seule compétence MANAGE_CASH_REGISTER / WELCOME_PUBLIC / Public_reception / Ticket_management / Communication / Adaptability / Crowd_management / Teamwork / First_aid / Logistics / Problem_solving / Waste_management
@@ -35,24 +37,24 @@ model User {
   tasks         UserHasTask[] // relation between user and task, 1 user can have multiple tasks
   events        UserEvent[] // relation between user and event, 1 user can have multiple events
   notifications Notification[] // relation between user and notification, 1 user can have multiple notifications
-  Task          Task?                @relation(fields: [taskId], references: [id])
-  taskId        Int?
+  Task          Task?                @relation(fields: [task_id], references: [id])
+  task_id        Int?
+
 }
 
 model Event {
   id                Int                 @id @default(autoincrement())
-  title             String
-  participants_max  Int
+  title             String               @db.VarChar(100)
+  participants_max  Int                  @db.Int()
   status            EnumEventStatus          @default(COMING_SOON)
-  start             DateTime
-  end               DateTime
-  // notifications     Notification[] // relation between event and notification, 1 event can have multiple notifications
+  start             DateTime              @db.Date()
+  end               DateTime              @db.Date() //? date end différente date start
   poster            String?
-  address           String
-  city              String
-  zip               Int
-  latitude          Float? // Latitude de l'utilisateur (optionnel)
-  longitude         Float? // Longitude de l'utilisateur (optionnel)
+  address           String              @db.VarChar(191)
+  city              String              @db.VarChar(100)
+  zip               Int                 @db.Int()
+  latitude          Float?                @db.Float() // Latitude de l'utilisateur (optionnel)
+  longitude         Float?                @db.Float() // Longitude de l'utilisateur (optionnel)
   association_id    Int // FKey to Association table
   Association       Association         @relation(fields: [association_id], references: [id]) // relation between event and association, 1 event can have only one association
   description       String
@@ -65,7 +67,7 @@ model Event {
 model Task {
   id           Int            @id @default(autoincrement())
   name         EnumTask
-  description  String        @default("")
+  description  String        @default("") @db.VarChar(100)
   event_id      Int
   Event        Event          @relation(fields: [event_id], references: [id])
   created_at   DateTime       @default(now()) 
@@ -73,30 +75,30 @@ model Task {
   skills       EnumSkill      @default(NONE) // ENUM [CLEAN_SURFACES, SORT_WASTE, KNOW_HS_RULES, MON_PEOPLE_PLCS, CHECK_PEOPLE, INTERV_INC_ALERT_ES, WELCOME_PUBLIC, PROC_CTRL_PAY, LANG_SPEAKER, COLLECT_MONEY, PREP_SERV_BEV, EFFICIENCY, SERVE_TABLE, SERVE_COUNTER, PREP_DISHES, TAKE_ORDERS, KNOW_HGN_RULES, CARRY_LOADS, USE_TOOLS, KNOW_SAFETY_RULES, NONE]
   users        User[] // 1 tache à besoin [] de users
   userTask     UserHasTask[]
-  // notifications Notification[] // relation between task and notification
 
   @@unique([name, event_id])
 }
 //! V.2
 // model Message {
 //   id              Int      @id @default(autoincrement())
-//   message         String
+//   message         String   @db.VarChar(100)
 //   created_at      DateTime @default(now())
 //   updated_at      DateTime @default(now()) @updatedAt
 //   user_id         Int
 //   event_id         Int
-//   // notification_id Int
 // }
 
 model Association {
   id      Int     @id @default(autoincrement())
-  name    String  @unique
-  siren   Int     @unique
-  email   String  @unique
-  address String?
-  city    String?
-  zip     Int?
-
+  name    String  @unique @db.VarChar(100)
+  siren   Int     @unique @db.Int() //Function "Int" takes 0 arguments, but received 1. d'ou le #9 enlevé
+  email   String  @unique  @db.VarChar(191)
+  address String? @db.VarChar(191)
+  city    String? @db.VarChar(100)
+  zip     Int? @db.Int()
+  latitude   Float?                @db.Float() // Latitude de l'utilisateur (optionnel)
+  longitude  Float?                @db.Float() // Longitude de l'utilisateur (optionnel)
+  phone      String?                @db.VarChar(50)
   status     EnumAssociationStatus @default(PENDING) //! Ne peut avoir qu'un seul status VALIDATED / REFUSED / PENDING
   logo       String
   type       EnumType              @default(NONE) //! Ne peut avoir qu'un seul type SPORTS / CULTURE...
@@ -110,7 +112,7 @@ model Notification {
   id                Int                 @id @default(autoincrement())
   type              EnumNotification    @default(NONE)
   status            EnumParticipation   @default(PENDING)
-  content           String
+  content           String               @db.VarChar(100)
   user_id           Int
   user              User?               @relation(fields: [user_id], references: [id]) // relation between notification and user, 
   relation_id       Int  // tantôt task tantôt event
