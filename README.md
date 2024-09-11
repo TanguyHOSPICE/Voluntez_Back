@@ -32,6 +32,22 @@
 $ pnpm install
 ```
 
+## .env specification
+
+```bash
+DATABASE_URL="mysql://<USER>:<PASSWORD>@<HOST>:<DB_PORT>/<DB_NAME>"
+PORT=<NUMBER>
+```
+
+## initialize prisma
+
+```bash
+# init prisma
+$ npx prisma migrate dev
+# run seeder
+$ npx prisma db seed
+```
+
 ## Compile and run the project
 
 ```bash
