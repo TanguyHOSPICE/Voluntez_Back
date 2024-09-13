@@ -7,8 +7,6 @@ import {
   Param,
   Patch,
   Post,
-  Put,
-  Query,
 } from '@nestjs/common';
 import { TaskService } from './task.service';
 import { PrismaService } from '../../prisma/prisma.service';
