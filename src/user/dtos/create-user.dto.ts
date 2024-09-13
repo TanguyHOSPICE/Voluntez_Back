@@ -8,6 +8,7 @@ import {
   IsPhoneNumber,
   IsString,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreateUserDto {
   @IsEmail()
@@ -25,6 +26,7 @@ export class CreateUserDto {
 
   @IsDate()
   @IsNotEmpty()
+  @Type(() => Date)
   birthdate: Date;
   @IsPhoneNumber()
   phone: string;
