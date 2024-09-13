@@ -1,4 +1,5 @@
 import { EnumUserStatus, EnumSkill, EnumRole } from '@prisma/client';
+import { Type } from 'class-transformer';
 import {
   IsDate,
   IsEmail,
@@ -25,6 +26,7 @@ export class CreateUserDto {
 
   @IsDate()
   @IsNotEmpty()
+  @Type(() => Date)
   birthdate: Date;
   @IsPhoneNumber()
   phone: string;
