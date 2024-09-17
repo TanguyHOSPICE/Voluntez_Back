@@ -33,10 +33,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const timestamp = formatDate(new Date());
     //*Envoi de la réponse de l'exception avec le statut, le code d'erreur, le timestamp et le message de l'exception
     response.status(status).json({
-      statusCode: status,
-      codeError: exception.codeError,
-      timestamp: timestamp,
-      message: exception.message,
+      statusCode: status, //*Statut de l'exception
+      codeError: exception.codeError, //*Code d'erreur de l'exception
+      timestamp: timestamp, //*Date de l'exception
+      message: exception.message, //*Message de l'exception
     });
   }
 }

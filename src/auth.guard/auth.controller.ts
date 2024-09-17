@@ -18,7 +18,7 @@ import { JwtService } from '@nestjs/jwt';
 import { SignupDto } from './dtos/signup.dto';
 import { Prisma, EnumUserStatus } from '@prisma/client';
 import { HttpExceptionFilter } from 'src/exceptions/custom_exception.filter';
-import { AuthGuard } from './guards/auth.guard';
+import { AuthGuard } from '../guards/auth.guard';
 
 interface RequestWithRefreshToken extends Request {
   refreshToken: string;
