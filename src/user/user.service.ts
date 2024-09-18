@@ -21,6 +21,10 @@ export class UserService {
     return this.prisma.user.findUnique({
       where: userWhereUniqueInput,
       select,
+      /* select: {
+        ...select,
+        refreshToken: false, // Ensure refreshToken is not being queried if it doesn't exist
+      }, */
     });
   }
 

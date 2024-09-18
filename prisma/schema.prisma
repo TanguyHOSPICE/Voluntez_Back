@@ -16,10 +16,10 @@ datasource db {
 model User {
   id            Int                  @id @default(autoincrement())
   email         String               @unique @db.VarChar(191)
-  password      String               @db.VarChar(50)
-  firstname     String               @db.VarChar(191)
-  lastname      String               @db.VarChar(191)
-  status        EnumUserStatus //! Ne peut avoir qu'un seul status PENDING_EMAIL / VALIDATED_EMAIL / COMPLETED_PROFILE
+  password      String               @db.VarChar(100)
+  firstname     String?               @db.VarChar(191)
+  lastname      String?               @db.VarChar(191)
+  status        EnumUserStatus        @default(PENDING_EMAIL)//! Ne peut avoir qu'un seul status PENDING_EMAIL / VALIDATED_EMAIL / COMPLETED_PROFILE 
   avatar        String?
   address       String?               @db.VarChar(191)
   city          String?               @db.VarChar(100)
@@ -27,7 +27,7 @@ model User {
   latitude      Float?                @db.Float() // Latitude de l'utilisateur (optionnel)
   longitude     Float?                @db.Float() // Longitude de l'utilisateur (optionnel)
   birthdate     DateTime              @db.Date()
-  phone         String                @db.VarChar(50)  //? Est ce un format spécial
+  phone         String?                @db.VarChar(50)  //? Est ce un format spécial
   role          EnumRole             @default(VOLUNTEER) //! Ne peut avoir qu'un seul rôle ORGANIZER / MEMBER / ADMIN / VOLUNTEER
   refreshToken  String?
   created_at    DateTime             @default(now())

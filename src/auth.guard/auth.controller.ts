@@ -25,8 +25,6 @@ interface RequestWithRefreshToken extends Request {
 }
 
 @Controller('auth')
-@UseGuards(AuthGuard)
-@UseFilters(new HttpExceptionFilter())
 export class AuthController {
   constructor(
     private readonly userService: UserService,
@@ -40,17 +38,22 @@ export class AuthController {
   async signup(@Body() body: Prisma.UserCreateInput) {
     //check body email
     const user = await this.userService.findUser({ email: body.email });
-    console.log('🚀 ~ AuthController ~ user:', user);
+    // console.log('🚀 ~ AuthController ~ user:', user); // ! dev tool
+
     // Condition pour vérifier si l'utilisateur existe déjà
     if (user) {
       throw new HttpException('already exist', HttpStatus.CONFLICT);
     }
+
     //Vérification de la majorité
     const birthdate = new Date(body.birthdate);
+    // console.log('🧙🏽‍♂️ ~ AuthController ~ signup ~ birthdate:', birthdate); // ! dev tool
+
     const isMajor = this.authService.isMajor(birthdate);
     if (!isMajor) {
       throw new HttpException('you are not major', HttpStatus.CONFLICT);
     }
+    console.log('🧙🏽‍♂️ ~ AuthController ~ signup ~ isMajor:', isMajor);
 
     //hash password
     body.password = await this.authService.hash(body.password);
@@ -58,7 +61,7 @@ export class AuthController {
     const userCreated = {
       body,
     };
-    console.log('🚀 ~ AuthController ~ userCreated:', userCreated); // ! dev tool
+    // console.log('🚀 ~ AuthController ~ userCreated:', userCreated); // ! dev tool
 
     //Instanciation d'un nouvel utilisateur
     const new_user = await this.userService.createUser(body);
@@ -69,7 +72,7 @@ export class AuthController {
   //********************************************************************************signIn
   @Post('signin')
   async signin(@Body() body: SigninDto) {
-    // console.log(process.env.SECRET_KEY); // ! dev tool
+    console.log(process.env.SECRET_KEY); // ! dev tool
 
     //verification body email
     const user = await this.userService.findUser(
@@ -80,7 +83,7 @@ export class AuthController {
         password: true,
       },
     );
-    // console.log('🚀 ~ AuthController ~ user:', user);// ! dev tool
+    // console.log('🚀 ~ AuthController ~ user:', user); // ! dev tool
 
     if (!user) {
       throw new HttpException("credentials don't match", HttpStatus.CONFLICT);
@@ -91,7 +94,7 @@ export class AuthController {
       body.password,
       user.password,
     );
-    // console.log('🚀 ~ AuthController ~ compare:', compare);// ! dev tool
+    // console.log('🚀 ~ AuthController ~ compare:', compare); // ! dev tool
     if (!compare) {
       throw new HttpException("credentials don't match", HttpStatus.CONFLICT);
     }
@@ -106,11 +109,13 @@ export class AuthController {
       secret: process.env.REFRESH_SECRET_KEY,
       expiresIn: '1h',
     });
-    console.log('🚀 ~ AuthController ~ access_token:', access_token); // ! dev tool
-    console.log('🚀 ~ AuthController ~ refresh_token:', refresh_token); // ! dev tool
+    // console.log('🚀 ~ AuthController ~ access_token:', access_token); // ! dev tool
+    // console.log('🚀 ~ AuthController ~ refresh_token:', refresh_token); // ! dev tool
     const updateUser = await this.userService.updateUser({
       where: { id: user.id },
-      data: { refreshToken: refresh_token },
+      data: {
+        refreshToken: refresh_token,
+      },
     });
     // Retourner les tokens et l'utilisateur
     return {

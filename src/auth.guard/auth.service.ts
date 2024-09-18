@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcrypt'; // Importe le module bcrypt pour chiffrer les mots de passe des utilisateurs de l'API REST
 
 @Injectable()
 export class AuthService {

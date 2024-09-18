@@ -6,6 +6,7 @@ import {
   IsEnum,
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsPhoneNumber,
   IsString,
 } from 'class-validator';
@@ -14,28 +15,20 @@ export class CreateUserDto {
   @IsEmail()
   @IsNotEmpty()
   email: string;
+
   @IsString()
   @IsNotEmpty()
   password: string;
-  @IsString()
-  firstname: string;
-  @IsString()
-  lastname: string;
-  @IsEnum(EnumUserStatus)
-  status: EnumUserStatus;
 
   @IsDate()
   @IsNotEmpty()
-  @Type(() => Date)
+  @Type(() => Date) // Transforme la date en objet Date pour la validation  (class-transformer)
   birthdate: Date;
-  @IsPhoneNumber()
-  phone: string;
+
+  @IsOptional()
   @IsEnum(EnumRole)
-  role: EnumRole;
-  // @IsDate()
-  // createdAt: Date;
-  // @IsDate()
-  // updatedAt: Date;
-  @IsEnum(EnumSkill)
-  skill: EnumSkill;
+  role?: EnumRole;
+
+  @IsString()
+  refreshtoken?: string;
 }
