@@ -24,4 +24,8 @@ export class CreateTaskDto {
   @IsInt()
   @IsNotEmpty()
   event_id: number;
+
+  @IsInt()
+  @IsNotEmpty()
+  user_id: number;
 }

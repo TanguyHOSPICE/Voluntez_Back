@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { User, Prisma } from '@prisma/client';
+import { User, Prisma, Association } from '@prisma/client';
 import { PrismaService } from 'prisma/prisma.service';
-
+/* export interface UserWithAssociations extends User {
+  associations: Association[]; // Assurez-vous d'importer le type Association
+} */
 @Injectable()
 export class UserService {
   constructor(private readonly prisma: PrismaService) {} // Injection du service PrismaService dans le service UserService
@@ -65,9 +67,18 @@ export class UserService {
 
   // recherche de user selon l'id
   async findUserById(id: number): Promise<User | null> {
+    if (!id) {
+      console.error('❌~ UserService ~User ID is undefined or null'); // ! dev tool
+      return null; // Ou lever une exception selon votre logique
+    }
     return this.prisma.user.findUnique({
-      where: {
-        id,
+      where: { id },
+      include: {
+        associations: {
+          include: {
+            association: true, // Inclure les détails de l'association si nécessaire
+          },
+        },
       },
     });
   }
@@ -88,6 +99,33 @@ export class UserService {
   async deleteUser(where: Prisma.UserWhereUniqueInput): Promise<User> {
     return this.prisma.user.delete({
       where,
+    });
+  }
+
+  // Recherche d'un user selon l'eventId
+  async findUserByEventId(event_id: number): Promise<User | null> {
+    return this.prisma.user.findFirst({
+      where: {
+        events: {
+          some: {
+            event_id,
+          },
+        },
+      },
+    });
+  }
+  // Recherche d'un user avec ses associations
+  async findUserWithAssociations(user_id: number) {
+    return this.prisma.user.findUnique({
+      where: { id: user_id },
+      include: {
+        // Inclus les associations de l'utilisateur
+        associations: {
+          include: {
+            association: true,
+          },
+        },
+      },
     });
   }
 }

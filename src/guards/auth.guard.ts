@@ -6,40 +6,60 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
+import { UserService } from 'src/user/user.service';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private jwtService: JwtService) {}
+  constructor(
+    private jwtService: JwtService,
+    private userService: UserService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // 1. Instancie request
     const request = context.switchToHttp().getRequest();
-    // Extrait le token JWT du header Authorization de la requête HTTP entrante
+
+    // 2. Extrait le token JWT du header Authorization de la requête HTTP entrante
     const token = this.extractTokenFromHeader(request);
 
     if (!token) {
-      throw new UnauthorizedException();
+      console.log('🧙🏽‍♂️ ~ AuthGuard ~ No token found, unauthorized ~ 401'); // ! dev tool
+      throw new UnauthorizedException(); // Erreur 401
     }
+
     try {
-      //Vérifie le token JWT en utilisant une clé secrète(secret_key). Si le token est valide, le payload est extrait et assigné à la constante payload. Ce payload peut ensuite être utilisé pour authentifier l'utilisateur dans l'application
+      // 3. Vérifie le token JWT en utilisant une clé secrète (secret_key)
       const payload = await this.jwtService.verifyAsync(token, {
-        secret: process.env.SECRET_KEY, // token provient bien de notre serveur === bon secret_key // expiration du token
+        secret: process.env.SECRET_KEY, // Vérifie que le token provient bien de notre serveur
       });
-      //payload contient les informations de l'utilisateur authentifié
-      request['user'] = payload;
-      //token contient le refresh token
+      // 4. Assigne le payload (données de l'utilisateur) à request.user (payload.sub = id de l'utilisateur et payload.role = rôle de l'utilisateur)
+      request['user'] = { id: payload.sub, role: payload.role };
+
+      console.log('👤 ~ AuthGuard ~ payload (user):', payload); // ! dev tool
+      console.log('👤 ~ AuthGuard ~ User ID:', payload.id); // ! dev tool
+
+      // Vérification que l'utilisateur existe dans la base de données
+      const userFromDb = await this.userService.findUserById(payload.sub);
+      if (!userFromDb) {
+        throw new UnauthorizedException('User not found');
+      }
+
+      // 5. Attache le refreshToken à la requête si besoin
       request['refreshToken'] = token;
     } catch (error) {
-      //Si le token JWT n'est pas valide, une erreur est levée et interceptée par le bloc catch qui renvoie une erreur UnauthorizedException avec le message d'erreur approprié à l'utilisateur de l'API REST (error message dynamique)
-      throw new UnauthorizedException(error);
+      // Si le token JWT n'est pas valide ou a expiré, une exception Unauthorized est levée
+      console.log('🧙🏽‍♂️ ~ AuthGuard ~ Token verification failed:', error.message); // ! dev tool
+      throw new UnauthorizedException('Invalid or expired token'); // Erreur 401
     }
-    return true;
+
+    // 6. Si l'utilisateur a été extrait et attaché à la requête, on l'autorise
+    return true; // Authorized (200)
   }
 
+  // Méthode pour extraire le token JWT du header Authorization
   private extractTokenFromHeader(request: Request): string | undefined {
-    //Récupère le token JWT du header Authorization de la requête HTTP entrante
-    const [type, token] = request.headers.authorization?.split(' ') ?? []; // Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjcsInVzZXJuYW1lIjoidG90byIsImlhdCI6MTcyNTI4NjYzOCwiZXhwIjoxNzI1Mjg2NzU4fQ.yDxXGXvaFAI4G7FJUAWCUcpDNpCTnhj_SXXHAEPip-4
-
-    //Retourne si le type de token est Bearer sinon retourne undefined
-    return type === 'Bearer' ? token : undefined; // Extrait le token JWT du header Authorization de la requête HTTP entrante
+    // Destructure le header Authorization en type et token  (Bearer token) (aurait pu être instancié comme : const token = request.headers.authorization.split(' ')[1] ?? undefined; const type = request.headers.authorization.split(' ')[0] ?? undefined;)
+    const [type, token] = request.headers.authorization?.split(' ') ?? [];
+    return type === 'Bearer' ? token : undefined;
   }
 }

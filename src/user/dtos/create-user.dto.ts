@@ -22,7 +22,8 @@ export class CreateUserDto {
 
   @IsDate()
   @IsNotEmpty()
-  @Type(() => Date) // Transforme la date en objet Date pour la validation  (class-transformer)
+  // Transforme la date en objet Date pour la validation  (class-transformer)
+  @Type(() => Date)
   birthdate: Date;
 
   @IsOptional()

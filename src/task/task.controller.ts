@@ -7,50 +7,73 @@ import {
   Param,
   Patch,
   Post,
+  Req,
+  UseFilters,
+  UseGuards,
 } from '@nestjs/common';
 import { TaskService } from './task.service';
 import { PrismaService } from '../../prisma/prisma.service';
-import { EnumSkill, EnumTask, Task } from '@prisma/client';
+import { EnumRole, EnumSkill, EnumTask, Task, Event } from '@prisma/client';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { CustomException } from 'src/exceptions/custom_exception.exception';
-// import { AssociationService } from 'src/association/association.service';
-@Controller(':association_id/')
-export class TaskController {
-  constructor(
-    private readonly taskService: TaskService,
-    private readonly prismaService: PrismaService,
-    // private readonly associationService: AssociationService,
-  ) {} // Injecte le service TaskService
+import { HttpExceptionFilter } from 'src/exceptions/custom_exception.filter';
+import { AuthGuard } from 'src/guards/auth.guard';
+import { Roles } from 'src/decorators/roles.decorators';
+import { RolesGuard } from 'src/guards/roles.guard';
+// import { User } from 'src/decorators/user.decorator';
 
-  //Condition de vérification si l'identifiant de l'association n'est pas dans la base de données
-  /* const existingAsso = await this.associationService.findOne({
-    id: Number(association_id),
-  });
-  if (!existingAsso) {
-    throw new CustomException(
-      'Association introuvable',
-      HttpStatus.NOT_FOUND,
-      '404',
-    );
-  } */
+@Controller(':association_id/')
+@UseFilters(new HttpExceptionFilter())
+@UseGuards(AuthGuard, RolesGuard)
+export class TaskController {
+  constructor(private readonly taskService: TaskService) {} // Injecte le service TaskService
 
   //********************************************?   POST ******
   @Post(':event_id/task')
+  @Roles(EnumRole.ADMIN, EnumRole.ORGANIZER)
   async createTask(
     @Param('event_id') event_id: string,
     @Body() createTaskDto: CreateTaskDto,
+    @Req() req: any, // extraire l'utilisateur authentifié à partir de req.user
   ): Promise<Task> {
-    // Condition de vérification si l'identifiant de l'événement n'est pas dans la base de données
-    const existingEvent = await this.taskService.findEvent({
-      id: Number(event_id),
-    });
-    console.log('🧙🏽‍♂️ ~ TaskController ~ existingEvent:', existingEvent); // ! dev tool
+    console.log(
+      '***************************************** ~ TaskController ~🌐***** Starting task creation ****🌐',
+    ); // ! dev tool
+    console.log('~ TaskController ~📥 Received event_id:', event_id); // ! dev tool
+    console.log('~ TaskController ~📥 Received Task DTO:', createTaskDto); // ! dev tool
+
+    const existingEvent =
+      await this.taskService.findEventIncludeAssociationAndUserId({
+        id: +event_id,
+      });
+    console.log('🔍~ TaskController ~ existingEvent:', existingEvent); // ! dev tool
+
     if (!existingEvent) {
       throw new CustomException(
         'Evénement introuvable',
         HttpStatus.NOT_FOUND,
         '404',
+      );
+    }
+
+    // Récupérer l'utilisateur authentifié depuis le JWT via `req.user`
+    const currentUser = req.user;
+    console.log('👤~ TaskController ~ currentUser:', currentUser); // ! dev tool
+
+    // Vérifier si l'utilisateur fait partie de l'association et a un rôle suffisant
+    const isAuthorized = existingEvent.Association?.users.some(
+      (user) =>
+        user.user_id === currentUser.id &&
+        (currentUser.role === EnumRole.ADMIN ||
+          currentUser.role === EnumRole.ORGANIZER),
+    );
+
+    if (!isAuthorized) {
+      throw new CustomException(
+        'Unauthorized to create task for this event',
+        HttpStatus.FORBIDDEN,
+        '403',
       );
     }
 
@@ -73,8 +96,11 @@ export class TaskController {
     }
 
     // Associer la tâche à l'événement
-    createTaskDto.event_id = Number(event_id);
-    console.log('🧙🏽‍♂️ ~ TaskController ~ createTaskDto:', createTaskDto); // ! dev tool
+    createTaskDto.event_id = +event_id;
+    console.log(
+      '📤 ~ TaskController ~ createTaskDto: Task is about to be created',
+      createTaskDto,
+    ); // ! dev tool
 
     // Créer la tâche
     const createdTask = await this.taskService.createTask({
@@ -82,18 +108,19 @@ export class TaskController {
       description: createTaskDto.description,
       skills: createTaskDto.skills,
       Event: {
-        connect: { id: createTaskDto.event_id }, // Liaison à un événement via son id
+        connect: { id: createTaskDto.event_id },
       },
       created_at: new Date(),
       updated_at: new Date(),
     });
-    console.log('🧙🏽‍♂️ ~ TaskController ~ createdTask:', createdTask); // ! dev tool
+
+    console.log('✅ ~ TaskController ~ createdTask:', createdTask); // ! dev tool
+
     return {
       ...createdTask,
-      event_id: Number(event_id),
+      event_id: +event_id,
     };
   }
-
   //********************************************?   GET ******
   //********************************find task by id */
   @Get(':event_id/task/:task_id')
@@ -101,9 +128,14 @@ export class TaskController {
     @Param('event_id') event_id: string,
     @Param('task_id') task_id: string,
   ): Promise<Task> {
+    console.log(
+      '****************************************************** ~ TaskController ~ findTaskById ~🌐 Starting task search by ID 🌐',
+    ); // ! dev tool
+    console.log('🔍 ~ TaskController ~ findTaskById ~ event_id:', event_id); // ! dev tool
+    console.log('🔍 ~ TaskController ~ findTaskById ~ task_id:', task_id); // ! dev tool
     //Condition de vérification si l'identifiant de l'événement n'est pas dans la base de données
     const existingEvent = await this.taskService.findEvent({
-      id: Number(event_id),
+      id: +event_id,
     });
     if (!existingEvent) {
       throw new CustomException(
@@ -128,15 +160,7 @@ export class TaskController {
   @Get(':event_id/tasks')
   async findTasksByEventId(
     @Param('event_id') event_id: string,
-    /* @Query('skip') skip?: string,
-    @Query('take') take?: string,
-    @Query('orderBy') orderBy?: string, */
   ): Promise<Task[]> {
-    /* const params = {
-      skip: skip ? Number(skip) : undefined,
-      take: take ? Number(take) : undefined,
-      orderBy: orderBy ? { [orderBy]: 'asc' } : undefined,
-    }; */
     //Condition de vérification si l'identifiant de l'événement n'est pas dans la base de données
     const existingTasksForEvent = await this.taskService.findTasksByEventId(
       Number(event_id) /* ,

@@ -1,0 +1,298 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int                  @id @default(autoincrement())
+  email         String               @unique @db.VarChar(191)
+  password      String               @db.VarChar(100)
+  firstname     String?              @db.VarChar(191)
+  lastname      String?              @db.VarChar(191)
+  status        EnumUserStatus       @default(PENDING_EMAIL)
+  avatar        String?
+  address       String?              @db.VarChar(191)
+  city          String?              @db.VarChar(100)
+  zip           Int?                 @db.Int()
+  latitude      Float?               @db.Float() // Latitude de l'utilisateur (optionnel)
+  longitude     Float?               @db.Float() // Longitude de l'utilisateur (optionnel)
+  birthdate     DateTime             @db.Date()
+  phone         String?              @db.VarChar(50)
+  role          EnumRole             @default(VOLUNTEER)
+  refreshToken  String?
+  created_at    DateTime             @default(now())
+  updated_at    DateTime             @default(now()) @updatedAt
+  skill         EnumSkill            @default(NONE)
+  task_id       Int?
+  Task          Task?                @relation(fields: [task_id], references: [id])
+  associations  UserHasAssociation[] // relation between user and association, 1 user can have multiple associations
+  tasks         UserHasTask[] // relation between user and task, 1 user can have multiple tasks
+  events        UserEvent[] // relation between user and event, 1 user can have multiple events
+  notifications Notification[] // relation between user and notification, 1 user can have multiple notifications
+}
+
+model Event {
+  id               Int             @id @default(autoincrement())
+  title            String          @db.VarChar(100)
+  participants_max Int             @db.Int()
+  status           EnumEventStatus @default(COMING_SOON)
+  start            DateTime        @db.Date()
+  end              DateTime        @db.Date() //? date end différente date start
+  poster           String?
+  address          String          @db.VarChar(191)
+  city             String          @db.VarChar(100)
+  zip              Int             @db.Int()
+  latitude         Float?          @db.Float() // Latitude de l'utilisateur (optionnel)
+  longitude        Float?          @db.Float() // Longitude de l'utilisateur (optionnel)
+  association_id   Int // FKey to Association table
+  Association      Association     @relation(fields: [association_id], references: [id]) // relation between event and association, 1 event can have only one association
+  description      String
+  created_at       DateTime        @default(now())
+  updated_at       DateTime        @default(now()) @updatedAt
+  task             Task[] // relation entre event et task, 1 event peut avoir plusieurs tasks
+  users            UserEvent[] // relation entre event et user, 1 event peut avoir plusieurs users 
+}
+
+model Task {
+  id          Int           @id @default(autoincrement())
+  name        EnumTask
+  description String        @default("") @db.VarChar(100)
+  event_id    Int
+  Event       Event         @relation(fields: [event_id], references: [id])
+  created_at  DateTime      @default(now())
+  updated_at  DateTime      @default(now()) @updatedAt
+  skills      EnumSkill     @default(NONE) // ENUM [CLEAN_SURFACES, SORT_WASTE, KNOW_HS_RULES, MON_PEOPLE_PLCS, CHECK_PEOPLE, INTERV_INC_ALERT_ES, WELCOME_PUBLIC, PROC_CTRL_PAY, LANG_SPEAKER, COLLECT_MONEY, PREP_SERV_BEV, EFFICIENCY, SERVE_TABLE, SERVE_COUNTER, PREP_DISHES, TAKE_ORDERS, KNOW_HGN_RULES, CARRY_LOADS, USE_TOOLS, KNOW_SAFETY_RULES, NONE]
+  users       User[] // 1 tache à besoin [] de users
+  userTask    UserHasTask[]
+
+  @@unique([name, event_id])
+}
+
+model Association {
+  id         Int                   @id @default(autoincrement())
+  name       String                @unique @db.VarChar(100)
+  siren      Int                   @unique @db.Int() //Function "Int" takes 0 arguments, but received 1
+  email      String                @unique @db.VarChar(191)
+  address    String?               @db.VarChar(191)
+  city       String?               @db.VarChar(100)
+  zip        Int?                  @db.Int()
+  latitude   Float?                @db.Float()
+  longitude  Float?                @db.Float()
+  phone      String?               @db.VarChar(50)
+  status     EnumAssociationStatus @default(PENDING) //! Ne peut avoir qu'un seul status VALIDATED / REFUSED / PENDING
+  logo       String?
+  type       EnumType              @default(NONE) //! Ne peut avoir qu'un seul type SPORTS / CULTURE...
+  created_at DateTime              @default(now())
+  updated_at DateTime              @default(now()) @updatedAt
+  users      UserHasAssociation[] //relation between user and association, 1 association can have multiple users
+  events     Event[] //relation between association and event, 1 association can have multiple events
+}
+
+model Notification {
+  id            Int               @id @default(autoincrement())
+  type          EnumNotification  @default(NONE) //! ENUM [EVENT, TASK, MESSAGE, NONE]
+  status        EnumParticipation @default(PENDING) //! ENUM [PENDING, VALIDATED, REFUSED]
+  content       String            @db.VarChar(100)
+  user_id       Int
+  user          User?             @relation(fields: [user_id], references: [id]) // relation between notification and user, 
+  relation_id   Int // tantôt task tantôt event
+  relation_type EnumRelationType //! ENUM [TASK, EVENT]
+
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+model UserHasAssociation {
+  user_id        Int
+  association_id Int
+  role           EnumRole      @default(MEMBER)
+  status         EnumUHAStatus //! ENUM [ACCEPTED, REFUSED, IN_PROGRESS]
+
+  user        User        @relation(fields: [user_id], references: [id])
+  association Association @relation(fields: [association_id], references: [id])
+  created_at  DateTime    @default(now())
+  updated_at  DateTime    @default(now()) @updatedAt
+
+  @@id([user_id, association_id]) // composite PKey between user_id and association_id
+}
+
+model UserHasTask {
+  user_id Int
+  task_id Int
+  status  EnumEventStatus //! ENUM [COMING_SOON, IN_PROGRESS, FINISHED]
+  medal   EnumMedals      @default(NONE)
+  user    User            @relation(fields: [user_id], references: [id])
+  task    Task            @relation(fields: [task_id], references: [id])
+
+  @@id([user_id, task_id]) // composite PKey between user_id and task_id
+}
+
+model UserEvent {
+  user_id                  Int
+  event_id                 Int
+  status                   EnumEventStatus //! ENUM [COMING_SOON, IN_PROGRESS, FINISHED]
+  role                     EnumRole?       @default(VOLUNTEER)
+  participation_validation Boolean // Validation pour déclenchement de la médaille
+  user                     User            @relation(fields: [user_id], references: [id]) // relation entre user et event
+  event                    Event           @relation(fields: [event_id], references: [id]) // relation entre event et user
+  created_at               DateTime        @default(now())
+  updated_at               DateTime        @default(now()) @updatedAt
+
+  @@id([user_id, event_id]) // composite PKey between user_id and event_id
+}
+
+//! V.2
+// model Message {
+//   id              Int      @id @default(autoincrement())
+//   message         String   @db.VarChar(100)
+//   created_at      DateTime @default(now())
+//   updated_at      DateTime @default(now()) @updatedAt
+//   user_id         Int
+//   event_id         Int
+// }
+
+// model EventNotification {
+//   event_id        Int
+//   notification_id Int
+//   event           Event        @relation(fields: [event_id], references: [id])
+//   notification    Notification @relation(fields: [notification_id], references: [id])
+
+//   @@id([event_id, notification_id]) // composite PKey between event_id and notification_id
+// }
+
+// model UserNotification {
+//   user_id         Int
+//   notification_id Int
+//   is_read         Boolean
+//   user            User         @relation(fields: [user_id], references: [id])
+//   notification    Notification @relation(fields: [notification_id], references: [id])
+
+//   @@id([user_id, notification_id]) // composite PKey between user_id and notification_id
+// }
+
+// model SkillTask {
+//   skill_id Int
+//   task_id Int
+
+//   skill Skill @relation(fields: [skill_id], references: [id]) // relation between skill and task 
+//   task Task @relation(fields: [task_id], references: [id]) // relation between task and skill 
+
+//   @@id([skill_id, task_id]) // composite PKey between skill_id and task_id 
+// }
+
+// model Categories {
+//   id Int @default(autoincrement()) @id
+//   name Category @default(NONE)
+//   association Association[]
+// }
+
+enum EnumRelationType {
+  TASK
+  EVENT
+}
+
+enum EnumUHAStatus {
+  ACCEPTED
+  REFUSED
+  IN_PROGRESS
+}
+
+enum EnumEventStatus {
+  COMING_SOON
+  IN_PROGRESS
+  FINISHED
+}
+
+enum EnumNotification {
+  EVENT
+  TASK
+  MESSAGE
+  NONE
+}
+
+enum EnumParticipation {
+  PENDING
+  VALIDATED
+  REFUSED
+}
+
+enum EnumRole {
+  ORGANIZER
+  MEMBER
+  ADMIN
+  VOLUNTEER //! Ne peut pas être attribué aux associations
+}
+
+enum EnumMedals {
+  GOLD
+  SILVER
+  COPPER
+  NONE
+}
+
+enum EnumType {
+  SPORTS
+  CULTURE
+  NONE
+}
+
+enum EnumUserStatus {
+  PENDING_EMAIL
+  VALIDATED_EMAIL
+  COMPLETED_PROFILE
+}
+
+enum EnumTask {
+  CLEANING
+  SECURITY
+  TICKETING
+  RESTAURANT
+  BAR
+  INSTALLATION
+}
+
+enum EnumSkill {
+  // *** Cleaning
+  CLEAN_SURFACES
+  SORT_WASTE
+  KNOW_HS_RULES //KNOW_HYGIENE_AND_SAFETY_RULES
+  // *** Security
+  MON_PEOPLE_PLCS //MONITOR_PEOPLE_AND_PLACES
+  CHECK_PEOPLE
+  INTERV_INC_ALERT_ES //INTERVENE_IN_CASE_OF_INCIDENT_AND_ALERT_EMERGENCY_SERVICES
+  // *** Ticketing
+  WELCOME_PUBLIC
+  PROC_CTRL_PAY //PROCESS AND CONTROL PAYMENTS
+  LANG_SPEAKER //ENGLISH SPEAKER? OR ANOTHER LANGUAGE
+  //  *** Restaurant/Bar
+  COLLECT_MONEY
+  PREP_SERV_BEV //PREPARE_AND_SERVE_SIMPLE_BEVERAGE
+  EFFICIENCY
+  SERVE_TABLE //SERVE AT TABLE
+  SERVE_COUNTER //  SERVING BEHIND A COUNTER
+  PREP_DISHES // PREPARE SIMPLE DISHES
+  TAKE_ORDERS
+  // *** Installation  
+  KNOW_HGN_RULES // KNOW HYGIENE AND SAFETY RULES
+  CARRY_LOADS
+  USE_TOOLS
+  KNOW_SAFETY_RULES
+  // *** Default
+  NONE
+}
+
+enum EnumAssociationStatus {
+  VALIDATED
+  REFUSED
+  PENDING
+}

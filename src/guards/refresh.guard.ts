@@ -20,6 +20,7 @@ export class RefreshGuard implements CanActivate {
     if (!token) {
       throw new UnauthorizedException();
     }
+
     try {
       //
       const payload = await this.jwtService.verifyAsync(token, {
@@ -31,6 +32,7 @@ export class RefreshGuard implements CanActivate {
     } catch (error) {
       throw new UnauthorizedException(error);
     }
+
     return true;
   }
 
