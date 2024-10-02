@@ -3,9 +3,9 @@ import {
   Prisma,
   Task,
   Event,
-  EnumTask,
-  EnumSkill,
-  Association,
+  // EnumTask,
+  // EnumSkill,
+  // Association,
 } from '@prisma/client';
 import { PrismaService } from 'prisma/prisma.service';
 @Injectable()
@@ -13,7 +13,7 @@ export class TaskService {
   private tasks: Task[] = []; //Déclare et initialise la propriété 'tasks'
   constructor(private readonly prisma: PrismaService) {} // Injecte le service PrismaService pour interagir avec la base de données
 
-  async createTask(data: Prisma.TaskCreateInput): Promise<Task> {
+  async create(data: Prisma.TaskCreateInput): Promise<Task> {
     const task = await this.prisma.task.create({
       data: {
         ...data,
@@ -25,19 +25,7 @@ export class TaskService {
     return task;
   }
 
-  async findTask(
-    taskWhereUniqueInput: Prisma.TaskWhereUniqueInput,
-    select?: Prisma.TaskSelect,
-  ): Promise<Task | null> {
-    return this.prisma.task.findUnique({
-      where: taskWhereUniqueInput,
-      select,
-    });
-  }
-  async updateTask(
-    taskId: number,
-    data: Prisma.TaskUpdateInput,
-  ): Promise<Task> {
+  async update(taskId: number, data: Prisma.TaskUpdateInput): Promise<Task> {
     return this.prisma.task.update({
       where: { id: taskId }, // Met à jour la tâche correspondant à l'ID
       data: data, // Champs de mise à jour
@@ -46,7 +34,7 @@ export class TaskService {
       },
     });
   }
-  async deleteTask(id: number): Promise<Task> {
+  async delete(id: number): Promise<Task> {
     const task = await this.prisma.task.delete({
       where: { id },
     });
@@ -102,6 +90,17 @@ export class TaskService {
     });
   }
 
+  /*
+   async findTask(
+    taskWhereUniqueInput: Prisma.TaskWhereUniqueInput,
+    select?: Prisma.TaskSelect,
+  ): Promise<Task | null> {
+    return this.prisma.task.findUnique({
+      where: taskWhereUniqueInput,
+      select,
+    });
+  } 
+
   async findEventByAssociationId(
     association_id: number,
     params?: {
@@ -142,5 +141,5 @@ export class TaskService {
         },
       },
     });
-  }
+  } */
 }

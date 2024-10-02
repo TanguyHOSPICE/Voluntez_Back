@@ -105,7 +105,7 @@ model Notification {
   content       String            @db.VarChar(100)
   user_id       Int
   user          User?             @relation(fields: [user_id], references: [id]) // relation between notification and user, 
-  relation_id   Int // tantôt task tantôt event
+  relation_id   Int // tantôt task tantôt event.En cas d'attributions d'une notification à un event ou une task
   relation_type EnumRelationType //! ENUM [TASK, EVENT]
 
   created_at DateTime @default(now())
