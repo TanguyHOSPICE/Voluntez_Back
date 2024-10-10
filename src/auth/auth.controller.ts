@@ -103,11 +103,11 @@ export class AuthController {
     const payload = { sub: user.id, username: user.firstname, role: user.role };
     const access_token = await this.jwtService.signAsync(payload, {
       secret: process.env.SECRET_KEY,
-      expiresIn: '10m',
+      expiresIn: '1d',
     });
     const refresh_token = await this.jwtService.signAsync(payload, {
       secret: process.env.REFRESH_SECRET_KEY,
-      expiresIn: '1h',
+      expiresIn: '2d',
     });
     console.log('🚀 ~ AuthController ~ access_token:', access_token); // ! dev tool
     console.log('🚀 ~ AuthController ~ refresh_token:', refresh_token); // ! dev tool

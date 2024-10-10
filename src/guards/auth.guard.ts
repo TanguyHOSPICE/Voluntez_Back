@@ -17,7 +17,7 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     // 1. Instancie request
-    const request = context.switchToHttp().getRequest();
+    const request: Request = context.switchToHttp().getRequest();
 
     // 2. Extrait le token JWT du header Authorization de la requête HTTP entrante
     const token = this.extractTokenFromHeader(request);

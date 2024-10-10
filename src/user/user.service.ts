@@ -25,7 +25,7 @@ export class UserService {
       select,
       /* select: {
         ...select,
-        refreshToken: false, // Ensure refreshToken is not being queried if it doesn't exist
+        refreshToken: false, 
       }, */
     });
   }

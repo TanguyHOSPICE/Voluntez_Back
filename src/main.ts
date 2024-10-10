@@ -8,6 +8,7 @@ async function bootstrap() {
 
   app.useGlobalFilters(new HttpExceptionFilter()); // Utilisation de la classe HttpExceptionFilter pour gérer les exceptions
   app.useGlobalPipes(new ValidationPipe()); // Utilisation de la classe ValidationPipe pour valider les données entrantes
+  app.enableCors();
   await app.listen(3000); // Ecoute sur le port 3000
 }
 bootstrap();

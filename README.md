@@ -46,6 +46,8 @@ PORT=<NUMBER>
 $ npx prisma migrate dev
 # run seeder
 $ npx prisma db seed
+# Generate db
+$ npx prisma generate
 ```
 
 ## Compile and run the project
@@ -92,7 +94,7 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 
 ## Stay in touch
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
+- Author - [Tanguy Hospice]
 - Website - [https://nestjs.com](https://nestjs.com/)
 - Twitter - [@nestframework](https://twitter.com/nestframework)
 
