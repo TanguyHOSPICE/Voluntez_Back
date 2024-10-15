@@ -9,6 +9,6 @@ export class SigninDto {
   @IsNotEmpty()
   password: string;
 
-  @IsEnum(EnumRole)
-  role: EnumRole;
+  // @IsEnum(EnumRole)
+  // role: EnumRole;
 }

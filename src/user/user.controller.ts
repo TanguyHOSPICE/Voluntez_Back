@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Param,
   Patch,
+  Put,
   Post,
   UseFilters,
   UseGuards,
@@ -16,12 +17,16 @@ import { CreateUserDto } from './dtos/create-user.dto';
 import { CustomException } from 'src/exceptions/custom_exception.exception';
 import { AuthGuard } from 'src/guards/auth.guard';
 import { UpdateUserDto } from './dtos/update-user.dto';
+import { AuthService } from 'src/auth/auth.service';
 
 @Controller('user')
 @UseFilters(new HttpExceptionFilter()) // Utilisation du filtre HttpExceptionFilter sur le contrôleur UserController pour intercepter les exceptions de type CustomException et les gérer avec le filtre HttpExceptionFilter
 @UseGuards(AuthGuard) // Utilisation du garde AuthGuard sur le contrôleur UserController pour protéger les routes de l'API REST
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly authService: AuthService,
+  ) {}
 
   //********************************************************************************CreateUser
 
@@ -85,25 +90,81 @@ export class UserController {
   }
 
   //********************************************************************************UpdateUser
-  @Patch(':id')
-  async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    // updateUserDto.birthdate = new Date(updateUserDto.birthdate);
-    const alreadyExistId = await this.userService.findUserById(+id);
+  // @Put(':id')
+  // async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
+  //   const alreadyExistId = await this.userService.findUserById(+id);
 
-    // Si l'id n'existe pas, renvoyer une erreur. Sinon, retourner la mise à jour du user
-    if (!alreadyExistId) {
+  //   // Si l'id n'existe pas, renvoyer une erreur. Sinon, retourner la mise à jour du user
+  //   if (!alreadyExistId) {
+  //     throw new CustomException(
+  //       'Id introuvable',
+  //       HttpStatus.NOT_FOUND,
+  //       'ID_NOT_FOUND',
+  //     );
+  //   }
+
+  //   const updatedUser = await this.userService.updateUser({
+  //     where: { id: Number(id) },
+  //     data: updateUserDto,
+  //   });
+
+  //   return updatedUser;
+  // }
+  @Put(':id')
+  async updateUser(
+    @Param('id') id: string,
+    @Body() updateUserDto: UpdateUserDto,
+  ) {
+    const existingUser = await this.userService.findUserById(+id);
+
+    if (!existingUser) {
       throw new CustomException(
         'Id introuvable',
         HttpStatus.NOT_FOUND,
         'ID_NOT_FOUND',
       );
     }
-    return this.userService.updateUser({
+
+    // Vérifier si l'email ou le mot de passe ont été modifiés
+    const isEmailModified =
+      updateUserDto.email && updateUserDto.email !== existingUser.email;
+    const isPasswordModified = updateUserDto.password;
+
+    let updatedUser = null;
+
+    // Si le mot de passe est modifié, le hacher avant de le stocker
+    if (isPasswordModified) {
+      updateUserDto.password = await this.authService.hash(
+        updateUserDto.password,
+      );
+    }
+
+    // Mise à jour des informations de l'utilisateur
+    updatedUser = await this.userService.updateUser({
       where: { id: Number(id) },
       data: updateUserDto,
     });
-  }
 
+    // Si l'email ou le mot de passe est modifié, régénérer les tokens
+    if (isEmailModified || isPasswordModified) {
+      const tokens = await this.authService.generateTokens(
+        updatedUser.id,
+        updatedUser.email,
+      );
+      await this.userService.updateUser({
+        where: { id: Number(id) },
+        data: { refreshToken: tokens.refreshToken },
+      });
+
+      // Retourner l'utilisateur avec les nouveaux tokens
+      return {
+        user: updatedUser,
+        tokens,
+      };
+    }
+
+    return updatedUser;
+  }
   //********************************************************************************DeleteUser
   @Delete(':id')
   async remove(@Param('id') id: string) {
@@ -119,4 +180,36 @@ export class UserController {
     }
     return this.userService.deleteUser({ id: +id });
   }
+
+  // async update(
+  //   @Param('id') id: string,
+  //   @Body() updateUserDto: UpdateUserDto,
+  //   @Req() req: Request,
+  // ) {
+  //   // Initialiser les données de mise à jour du user
+  //   const userId = (req as RequestWithUser).user.id;
+  //   console.log('🧙🏽‍♂️ ~ UserController ~ userId:', userId);
+  //   const alreadyExistId = await this.userService.findUserById(+userId);
+  //   console.log('🧙🏽‍♂️ ~ UserController ~ alreadyExistId:', alreadyExistId);
+
+  //   // Si l'id n'existe pas, renvoyer une erreur. Sinon, retourner la mise à jour du user
+  //   if (!alreadyExistId) {
+  //     throw new CustomException(
+  //       'Id introuvable',
+  //       HttpStatus.NOT_FOUND,
+  //       'ID_NOT_FOUND',
+  //     );
+  //   }
+
+  //   const updatedUser = await this.userService.updateUser({
+  //     where: { id: Number(id) },
+  //     data: updateUserDto,
+  //   });
+
+  //   // Générer de nouveaux tokens
+  //   const { accessToken, refreshToken } =
+  //     await this.authService.generateTokens(updatedUser);
+
+  //   return { user: updatedUser, accessToken, refreshToken };
+  // }
 }

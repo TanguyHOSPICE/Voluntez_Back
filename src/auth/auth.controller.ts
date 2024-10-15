@@ -4,6 +4,7 @@ import {
   HttpException,
   HttpStatus,
   Post,
+  Put,
   Req,
   UnauthorizedException,
   UseFilters,
@@ -19,7 +20,14 @@ import { SignupDto } from './dtos/signup.dto';
 import { Prisma, EnumUserStatus } from '@prisma/client';
 import { HttpExceptionFilter } from 'src/exceptions/custom_exception.filter';
 import { AuthGuard } from '../guards/auth.guard';
+import { UpdateUserDto } from 'src/user/dtos/update-user.dto';
+import { CustomException } from 'src/exceptions/custom_exception.exception';
 
+interface RequestWithUser extends Request {
+  user: {
+    id: string;
+  };
+}
 interface RequestWithRefreshToken extends Request {
   refreshToken: string;
 }
@@ -100,7 +108,10 @@ export class AuthController {
     }
 
     //creation token
-    const payload = { sub: user.id, username: user.firstname, role: user.role };
+    const payload = {
+      sub: user.id,
+      username: user.firstname /* role: user.role */, // ?
+    };
     const access_token = await this.jwtService.signAsync(payload, {
       secret: process.env.SECRET_KEY,
       expiresIn: '1d',
@@ -126,7 +137,7 @@ export class AuthController {
   }
 
   // get refreshtoken
-  @Post('refreshToken')
+  // fonction pour rafraîchir le token d'accès
   async refreshToken(@Req() req: RequestWithRefreshToken) {
     // Vérification que refreshToken est présent dans le corps de la requête,qu'il n'est pas expiré et qu'il est valide (secret_key)
     const userByRefreshToken = await this.userService.findUserByRefreshToken(

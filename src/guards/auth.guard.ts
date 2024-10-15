@@ -33,10 +33,10 @@ export class AuthGuard implements CanActivate {
         secret: process.env.SECRET_KEY, // Vérifie que le token provient bien de notre serveur
       });
       // 4. Assigne le payload (données de l'utilisateur) à request.user (payload.sub = id de l'utilisateur et payload.role = rôle de l'utilisateur)
-      request['user'] = { id: payload.sub, role: payload.role };
+      request['user'] = /* { id: payload.sub, role: payload.role } */ payload;
 
       console.log('👤 ~ AuthGuard ~ payload (user):', payload); // ! dev tool
-      console.log('👤 ~ AuthGuard ~ User ID:', payload.id); // ! dev tool
+      console.log('👤 ~ AuthGuard ~ User ID:', payload.sub); // ! dev tool
 
       // Vérification que l'utilisateur existe dans la base de données
       const userFromDb = await this.userService.findUserById(payload.sub);

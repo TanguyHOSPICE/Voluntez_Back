@@ -1,8 +1,10 @@
+import { Type } from 'class-transformer';
 import { IsDate, IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
 export class SignupDto {
+  @Type(() => Date)
   @IsDate()
-  @IsNotEmpty()
+  // @IsNotEmpty()
   birthdate: Date;
 
   @IsEmail()

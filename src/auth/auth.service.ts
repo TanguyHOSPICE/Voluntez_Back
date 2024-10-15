@@ -1,8 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { User } from '@prisma/client';
 import * as bcrypt from 'bcrypt'; // Importe le module bcrypt pour chiffrer les mots de passe des utilisateurs de l'API REST
 
 @Injectable()
 export class AuthService {
+  constructor(private readonly jwtService: JwtService) {}
   async hash(pwd: string): Promise<string> {
     return bcrypt.hash(pwd, 15);
   }
@@ -29,5 +32,23 @@ export class AuthService {
       age--;
     }
     return age;
+  }
+
+  async generateTokens(userId: number, email: string) {
+    const payload = { sub: userId, email };
+
+    // Générer access token
+    const accessToken = await this.jwtService.signAsync(payload, {
+      secret: process.env.SECRET_KEY,
+      expiresIn: '1d', // Expiration d'1 jour
+    });
+
+    // Générer refresh token
+    const refreshToken = await this.jwtService.signAsync(payload, {
+      secret: process.env.REFRESH_SECRET_KEY,
+      expiresIn: '2d', // Expiration de 2 jours
+    });
+
+    return { accessToken, refreshToken };
   }
 }

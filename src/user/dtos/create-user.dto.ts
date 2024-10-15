@@ -4,10 +4,8 @@ import {
   IsDate,
   IsEmail,
   IsEnum,
-  IsInt,
   IsNotEmpty,
   IsOptional,
-  IsPhoneNumber,
   IsString,
 } from 'class-validator';
 
@@ -21,7 +19,7 @@ export class CreateUserDto {
   password: string;
 
   @IsDate()
-  @IsNotEmpty()
+  // @IsNotEmpty()
   // Transforme la date en objet Date pour la validation  (class-transformer)
   @Type(() => Date)
   birthdate: Date;

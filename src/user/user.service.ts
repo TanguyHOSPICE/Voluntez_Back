@@ -1,12 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { User, Prisma, Association } from '@prisma/client';
 import { PrismaService } from 'prisma/prisma.service';
+import { AuthService } from 'src/auth/auth.service';
 /* export interface UserWithAssociations extends User {
   associations: Association[]; // Assurez-vous d'importer le type Association
 } */
 @Injectable()
 export class UserService {
-  constructor(private readonly prisma: PrismaService) {} // Injection du service PrismaService dans le service UserService
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authService: AuthService,
+  ) {} // Injection du service PrismaService dans le service UserService
 
   // Création d'un user selon les données passées en paramètre ( data  )
   async createUser(data: Prisma.UserCreateInput): Promise<User> {
@@ -89,6 +93,7 @@ export class UserService {
     data: Prisma.UserUpdateInput;
   }): Promise<User> {
     const { where, data } = params;
+
     return this.prisma.user.update({
       where,
       data,
