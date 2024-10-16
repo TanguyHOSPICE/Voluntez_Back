@@ -126,45 +126,117 @@ export class UserController {
     }
 
     // Vérifier si l'email ou le mot de passe ont été modifiés
-    const isEmailModified =
-      updateUserDto.email && updateUserDto.email !== existingUser.email;
-    const isPasswordModified = updateUserDto.password;
+    let isEmailModified = updateUserDto.email;
+    let isPasswordModified = updateUserDto.password;
 
-    let updatedUser = null;
+    // let updatedUser = null;
 
     // Si le mot de passe est modifié, le hacher avant de le stocker
-    if (isPasswordModified) {
-      updateUserDto.password = await this.authService.hash(
-        updateUserDto.password,
-      );
+    if (isPasswordModified && isPasswordModified !== existingUser.password) {
+      updateUserDto.password = await this.authService.hash(isPasswordModified);
     }
 
     // Mise à jour des informations de l'utilisateur
-    updatedUser = await this.userService.updateUser({
+    const userUpdated = await this.userService.updateUser({
       where: { id: Number(id) },
       data: updateUserDto,
     });
-
+    console.log('🚀~ Updated User Password:', userUpdated.password); // ! dev tool
     // Si l'email ou le mot de passe est modifié, régénérer les tokens
-    if (isEmailModified || isPasswordModified) {
+    if (
+      (isEmailModified && isEmailModified !== existingUser.email) ||
+      (isPasswordModified && isPasswordModified !== existingUser.password)
+    ) {
       const tokens = await this.authService.generateTokens(
-        updatedUser.id,
-        updatedUser.email,
+        userUpdated.id,
+        userUpdated.email,
       );
       await this.userService.updateUser({
         where: { id: Number(id) },
         data: { refreshToken: tokens.refreshToken },
       });
 
-      // Retourner l'utilisateur avec les nouveaux tokens
+      // Retourne l'utilisateur avec les nouveaux tokens
       return {
-        user: updatedUser,
+        user: userUpdated,
         tokens,
       };
     }
 
-    return updatedUser;
+    return userUpdated;
   }
+  // async updateUser(
+  //   @Param('id') id: string,
+  //   @Body() updateUserDto: UpdateUserDto,
+  // ) {
+  //   const existingUser = await this.userService.findUserById(+id);
+
+  //   if (!existingUser) {
+  //     throw new CustomException(
+  //       'Id introuvable',
+  //       HttpStatus.NOT_FOUND,
+  //       'ID_NOT_FOUND',
+  //     );
+  //   }
+
+  //   // Fusionner les données existantes avec celles envoyées dans updateUserDto
+  //   const updatedData = {
+  //     ...existingUser,
+  //     ...updateUserDto,
+  //     associations: {
+  //       set:
+  //         updateUserDto.associations?.map((associationId) => ({
+  //           user_id_association_id: {
+  //             // Utiliser l'ID de l'utilisateur
+  //             user_id: existingUser.id,
+  //             // ID de l'association
+  //             association_id: associationId,
+  //           },
+  //         })) || [],
+  //     },
+  //   };
+
+  //   // Si le mot de passe est modifié, le hacher avant de le stocker
+  //   if (
+  //     updateUserDto.password &&
+  //     updateUserDto.password !== existingUser.password
+  //   ) {
+  //     updatedData.password = await this.authService.hash(
+  //       updateUserDto.password,
+  //     );
+  //   }
+
+  //   // Mise à jour des informations de l'utilisateur
+  //   const userUpdated = await this.userService.updateUser({
+  //     where: { id: Number(id) },
+  //     data: updatedData,
+  //   });
+
+  //   // Si l'email ou le mot de passe est modifié, régénérer les tokens
+  //   if (
+  //     updateUserDto.email !== existingUser.email ||
+  //     updateUserDto.password !== existingUser.password
+  //   ) {
+  //     const tokens = await this.authService.generateTokens(
+  //       userUpdated.id,
+  //       userUpdated.email,
+  //     );
+  //     await this.userService.updateUser({
+  //       where: { id: Number(id) },
+  //       data: { refreshToken: tokens.refreshToken },
+  //     });
+
+  //     // Retourner l'utilisateur avec les nouveaux tokens
+  //     return {
+  //       user: userUpdated,
+  //       tokens,
+  //     };
+  //   }
+
+  //   // Retourner l'utilisateur mis à jour
+  //   return userUpdated;
+  // }
+
   //********************************************************************************DeleteUser
   @Delete(':id')
   async remove(@Param('id') id: string) {

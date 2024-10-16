@@ -71,16 +71,18 @@ export class UserService {
 
   // recherche de user selon l'id
   async findUserById(id: number): Promise<User | null> {
+    console.log('🧙🏽‍♂️ ~ UserService ~ findUserById ~ id:', +id);
     if (!id) {
       console.error('❌~ UserService ~User ID is undefined or null'); // ! dev tool
-      return null; // Ou lever une exception selon votre logique
+      return null;
     }
     return this.prisma.user.findUnique({
       where: { id },
       include: {
         associations: {
           include: {
-            association: true, // Inclure les détails de l'association si nécessaire
+            // Inclure les détails de l'association si nécessaire
+            association: true,
           },
         },
       },
