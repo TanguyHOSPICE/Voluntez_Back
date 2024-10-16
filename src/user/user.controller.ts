@@ -10,6 +10,7 @@ import {
   Post,
   UseFilters,
   UseGuards,
+  Req,
 } from '@nestjs/common';
 import { HttpExceptionFilter } from 'src/exceptions/custom_exception.filter';
 import { UserService } from './user.service';
@@ -95,6 +96,7 @@ export class UserController {
   async updateUser(
     @Param('id') id: string,
     @Body() updateUserDto: UpdateUserDto,
+    // @Req() req: Request,
   ) {
     const existingUser = await this.userService.findUserById(+id);
 
@@ -128,10 +130,12 @@ export class UserController {
       (isEmailModified && isEmailModified !== existingUser.email) ||
       (isPasswordModified && isPasswordModified !== existingUser.password)
     ) {
+      // Génération de nouveaux tokens à partir de l'id et de l'email de l'utilisateur
       const tokens = await this.authService.generateTokens(
         userUpdated.id,
         userUpdated.email,
       );
+      // Met à jour le refreshToken dans la base de données
       await this.userService.updateUser({
         where: { id: Number(id) },
         data: { refreshToken: tokens.refreshToken },
@@ -146,77 +150,6 @@ export class UserController {
 
     return userUpdated;
   }
-  // async updateUser(
-  //   @Param('id') id: string,
-  //   @Body() updateUserDto: UpdateUserDto,
-  // ) {
-  //   const existingUser = await this.userService.findUserById(+id);
-
-  //   if (!existingUser) {
-  //     throw new CustomException(
-  //       'Id introuvable',
-  //       HttpStatus.NOT_FOUND,
-  //       'ID_NOT_FOUND',
-  //     );
-  //   }
-
-  //   // Fusionner les données existantes avec celles envoyées dans updateUserDto
-  //   const updatedData = {
-  //     ...existingUser,
-  //     ...updateUserDto,
-  //     associations: {
-  //       set:
-  //         updateUserDto.associations?.map((associationId) => ({
-  //           user_id_association_id: {
-  //             // Utiliser l'ID de l'utilisateur
-  //             user_id: existingUser.id,
-  //             // ID de l'association
-  //             association_id: associationId,
-  //           },
-  //         })) || [],
-  //     },
-  //   };
-
-  //   // Si le mot de passe est modifié, le hacher avant de le stocker
-  //   if (
-  //     updateUserDto.password &&
-  //     updateUserDto.password !== existingUser.password
-  //   ) {
-  //     updatedData.password = await this.authService.hash(
-  //       updateUserDto.password,
-  //     );
-  //   }
-
-  //   // Mise à jour des informations de l'utilisateur
-  //   const userUpdated = await this.userService.updateUser({
-  //     where: { id: Number(id) },
-  //     data: updatedData,
-  //   });
-
-  //   // Si l'email ou le mot de passe est modifié, régénérer les tokens
-  //   if (
-  //     updateUserDto.email !== existingUser.email ||
-  //     updateUserDto.password !== existingUser.password
-  //   ) {
-  //     const tokens = await this.authService.generateTokens(
-  //       userUpdated.id,
-  //       userUpdated.email,
-  //     );
-  //     await this.userService.updateUser({
-  //       where: { id: Number(id) },
-  //       data: { refreshToken: tokens.refreshToken },
-  //     });
-
-  //     // Retourner l'utilisateur avec les nouveaux tokens
-  //     return {
-  //       user: userUpdated,
-  //       tokens,
-  //     };
-  //   }
-
-  //   // Retourner l'utilisateur mis à jour
-  //   return userUpdated;
-  // }
 
   //********************************************************************************DeleteUser
   @Delete(':id')
