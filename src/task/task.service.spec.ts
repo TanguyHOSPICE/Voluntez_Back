@@ -3,7 +3,6 @@ import { TaskService } from './task.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { mockTask, mockTasks, prismaMock } from '../utils/_test_/mock';
 import { Task } from '@prisma/client';
-import { mock } from 'node:test';
 
 describe('The TaskService', () => {
   // Etape 2: déclarer les variables nécessaires pour les tests
